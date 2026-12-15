@@ -1,0 +1,571 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>HABS Appointment Booking</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Hospital Appointment Booking System (HABS): a working front-end demo where patients search doctors, view availability, book, reschedule and cancel appointments, doctors manage slots and approve or reject requests, and administrators manage patients, doctors and departments. Navy and teal healthcare look with light and dark themes. Data stays in the browser; demo accounts are provided for each role.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap">
+<style>
+/* Layout: sticky top bar with role-based tabs; centered 1080px content column; cards and tables; modals for every confirmation. */
+:root{
+  --bg:#F4F7FA; --surface:#FFFFFF; --surface-2:#EAF0F6; --fg:#10203A; --muted:#58697F; --line:#D6E0EA;
+  --navy:#1B365D; --accent:#0E8C98; --accent-soft:#DDF3F5; --btn:#1B365D; --btn-fg:#FFFFFF; --btn-hover:#142849;
+  --pending:#8A5A00; --pending-bg:#FFF1CF; --ok:#1F7A4D; --ok-bg:#DDF5E7; --bad:#B02A2A; --bad-bg:#FCE3E3; --off:#4A5568; --off-bg:#E5E9EE;
+  --shadow:0 1px 2px rgba(16,32,58,.06),0 4px 14px rgba(16,32,58,.06);
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --font-head:'Manrope','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0A1525; --surface:#10243D; --surface-2:#173250; --fg:#E7EEF7; --muted:#9DB0C6; --line:#25415F;
+  --navy:#8DB8F0; --accent:#35C0CE; --accent-soft:#12394A; --btn:#35C0CE; --btn-fg:#04202A; --btn-hover:#5AD3DF;
+  --pending:#F4C25B; --pending-bg:#3A2F10; --ok:#6ED79D; --ok-bg:#12392A; --bad:#FF8F8F; --bad-bg:#401B1F; --off:#B4C0CF; --off-bg:#233449;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.28); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A1525; --surface:#10243D; --surface-2:#173250; --fg:#E7EEF7; --muted:#9DB0C6; --line:#25415F;
+  --navy:#8DB8F0; --accent:#35C0CE; --accent-soft:#12394A; --btn:#35C0CE; --btn-fg:#04202A; --btn-hover:#5AD3DF;
+  --pending:#F4C25B; --pending-bg:#3A2F10; --ok:#6ED79D; --ok-bg:#12392A; --bad:#FF8F8F; --bad-bg:#401B1F; --off:#B4C0CF; --off-bg:#233449;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.28); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--font-body);padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-height:100vh}
+h1,h2,h3{font-family:var(--font-head);color:var(--fg);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:1.75rem;line-height:1.2} h2{font-size:1.25rem} h3{font-size:1.05rem}
+p{margin:0}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1080px;margin:0 auto}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+/* top bar */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line);margin-inline:calc(-1*max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.top .wrap{display:flex;align-items:center;gap:16px;min-height:60px;flex-wrap:wrap;padding-block:6px}
+.brand{display:flex;align-items:center;gap:10px;font:800 1.15rem var(--font-head);color:var(--navy);text-decoration:none}
+.logo{width:32px;height:32px;border-radius:9px;background:var(--btn);color:var(--btn-fg);display:grid;place-items:center}
+.nav{display:flex;gap:2px;overflow-x:auto;flex:1 1 auto;min-width:0}
+.nav a{white-space:nowrap;text-decoration:none;color:var(--muted);padding:8px 12px;border-radius:8px;font-weight:500;display:flex;gap:6px;align-items:center}
+.nav a:hover{background:var(--surface-2);color:var(--fg)}
+.nav a[aria-current="page"]{background:var(--accent-soft);color:var(--fg)}
+.badge{background:var(--accent);color:var(--btn-fg);border-radius:99px;font-size:.72rem;padding:0 7px;line-height:18px;font-weight:600}
+.who{display:flex;align-items:center;gap:10px;margin-left:auto}
+.who small{display:block;color:var(--muted);font-size:.78rem;line-height:1.2}
+.who strong{display:block;font-size:.9rem;line-height:1.2}
+/* buttons */
+.btn{border:1px solid transparent;background:var(--btn);color:var(--btn-fg);padding:9px 16px;border-radius:9px;font-weight:600;cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center;text-decoration:none;min-height:40px}
+.btn:hover{background:var(--btn-hover)}
+.btn.sec{background:var(--surface);color:var(--fg);border-color:var(--line)} .btn.sec:hover{background:var(--surface-2)}
+.btn.ghost{background:transparent;color:var(--muted);border-color:transparent;padding:8px 10px} .btn.ghost:hover{background:var(--surface-2);color:var(--fg)}
+.btn.bad{background:var(--bad-bg);color:var(--bad);border-color:transparent} .btn.bad:hover{filter:brightness(.96)}
+.btn.good{background:var(--ok-bg);color:var(--ok)} .btn.good:hover{filter:brightness(.96)}
+.btn.sm{padding:5px 11px;min-height:32px;font-size:.88rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+/* layout bits */
+main{padding-block:28px 56px;display:block}
+.head{display:flex;gap:16px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px}
+.head p{color:var(--muted);margin-top:4px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.card.flat{box-shadow:none}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.muted{color:var(--muted)} .small{font-size:.86rem}
+.stack{display:grid;gap:12px;align-content:start}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:99px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.p-Pending{background:var(--pending-bg);color:var(--pending)} .p-Approved{background:var(--ok-bg);color:var(--ok)}
+.p-Rejected{background:var(--bad-bg);color:var(--bad)} .p-Cancelled,.p-Inactive{background:var(--off-bg);color:var(--off)} .p-Active{background:var(--ok-bg);color:var(--ok)}
+.tag{display:inline-block;background:var(--accent-soft);color:var(--fg);border-radius:6px;padding:2px 8px;font-size:.8rem;font-weight:500}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--accent-soft);color:var(--navy);display:grid;place-items:center;font:700 1rem var(--font-head);flex:none}
+.avatar.lg{width:72px;height:72px;font-size:1.5rem}
+/* forms */
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:5px}
+input,select,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-height:42px}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+.field{margin-bottom:14px}
+.err{color:var(--bad);font-size:.86rem;margin-top:4px}
+.note{background:var(--accent-soft);border-radius:10px;padding:10px 14px;font-size:.9rem}
+.note.warn{background:var(--pending-bg);color:var(--pending)}
+.form-row{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+/* slots */
+.dayblock{margin-top:14px}
+.dayblock h3{font-size:.95rem;margin-bottom:8px;color:var(--muted);font-weight:700}
+.slots{display:flex;flex-wrap:wrap;gap:8px}
+.slot{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:7px 12px;font-weight:600;cursor:pointer;min-height:38px}
+.slot:hover{border-color:var(--accent);background:var(--accent-soft)}
+.slot.static{cursor:default}.slot.static:hover{border-color:var(--line);background:var(--surface)}
+.slot.booked{background:var(--off-bg);color:var(--off);border-style:dashed;cursor:default}
+.slot.booked:hover{background:var(--off-bg);border-color:var(--line)}
+.slotline{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:4px 4px 4px 12px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.pick label{margin:0;border:1px solid var(--line);border-radius:9px;padding:7px 12px;cursor:pointer;font-weight:600;background:var(--surface)}
+.pick input:checked+label{background:var(--btn);color:var(--btn-fg);border-color:var(--btn)}
+.pick input:focus-visible+label{outline:2.5px solid var(--accent);outline-offset:2px}
+/* tables */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface-2);font-weight:700}
+tr:last-child td{border-bottom:0}
+td.actions{text-align:right;white-space:nowrap}
+/* flow strip */
+.flow{display:flex;flex-wrap:wrap;gap:8px;counter-reset:s;list-style:none;padding:0;margin:0}
+.flow li{counter-increment:s;display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:500;background:var(--surface);border:1px solid var(--line);padding:6px 12px 6px 6px;border-radius:99px}
+.flow li::before{content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;font-size:.76rem;font-weight:700}
+.flow li.hl{border-color:var(--pending);}
+/* appt */
+.appt{display:grid;gap:10px}
+.appt .meta{display:flex;gap:6px 18px;flex-wrap:wrap;color:var(--muted);font-size:.9rem}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tab{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 14px;cursor:pointer;font-weight:600;font-size:.88rem}
+.tab[aria-pressed="true"]{background:var(--btn);color:var(--btn-fg);border-color:var(--btn)}
+.empty{text-align:center;padding:36px 16px;color:var(--muted)}
+.empty strong{display:block;color:var(--fg);font:700 1.05rem var(--font-head);margin-bottom:4px}
+.notice{display:flex;gap:12px;align-items:flex-start}
+.notice.unread{border-color:var(--accent)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--accent);margin-top:7px;flex:none}
+.dot.read{background:transparent;border:1.5px solid var(--line)}
+/* auth */
+.auth{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start;padding-top:12px}
+.demo{display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}
+.demo .btn{flex-direction:column;gap:0;padding:8px 6px;min-height:52px;font-size:.88rem;line-height:1.25}
+.demo small{font-weight:500;opacity:.8;font-size:.72rem}
+/* modal + toast */
+.overlay{position:fixed;inset:0;background:rgba(5,14,28,.55);z-index:50;display:grid;place-items:center;padding:16px;overflow-y:auto}
+.modal{background:var(--surface);border:1px solid var(--line);border-radius:16px;max-width:520px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-height:calc(100vh - 32px);overflow-y:auto}
+.modal h2{margin-bottom:12px}
+.modal .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+dl.sum{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 14px}
+dl.sum dt{color:var(--muted)} dl.sum dd{margin:0;font-weight:600}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:60;display:grid;gap:8px;width:min(92vw,420px)}
+.toast{background:var(--fg);color:var(--bg);padding:11px 16px;border-radius:10px;font-weight:500;box-shadow:var(--shadow)}
+.toast.bad{background:var(--bad);color:#fff}
+footer{border-top:1px solid var(--line);padding-block:20px 28px;color:var(--muted);font-size:.84rem}
+footer .wrap{display:flex;gap:10px 20px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+@media (max-width:560px){h1{font-size:1.45rem}.who div{display:none}.demo{grid-template-columns:1fr}.card{padding:15px}}
+@media (prefers-reduced-motion:no-preference){.overlay{animation:fade .15s ease}@keyframes fade{from{opacity:0}}}
+</style>
+
+<div class="top" id="top"><div class="wrap" id="topwrap"></div></div>
+<main class="wrap" id="app" tabindex="-1"></main>
+<footer><div class="wrap"><span>HABS is an academic project (proposed design, front-end demo). Data stays in this browser. Do not enter real personal or medical information.</span><span class="row"><button class="btn ghost sm" data-action="theme">Switch theme</button><button class="btn ghost sm" data-action="reset-ask">Reset demo data</button></span></div></footer>
+<div id="modal"></div><div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+/* ---------- storage (localStorage with in-memory fallback) ---------- */
+var KEY='habs.v1', SKEY='habs.session', memDB=null, memSess=null;
+function loadDB(){try{var s=localStorage.getItem(KEY);return s?JSON.parse(s):memDB}catch(e){return memDB}}
+function saveDB(){memDB=db;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+function getSess(){try{return localStorage.getItem(SKEY)||memSess}catch(e){return memSess}}
+function setSess(v){memSess=v;try{v?localStorage.setItem(SKEY,v):localStorage.removeItem(SKEY)}catch(e){}}
+var db=null;
+var $=function(s,r){return (r||document).querySelector(s)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function uid(p){db.seq++;return p+db.seq}
+
+/* ---------- dates ---------- */
+function pad(n){return String(n).padStart(2,'0')}
+function ds(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function addDays(n){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d}
+function dt(slot){return new Date(slot.date+'T'+slot.time+':00')}
+function fDate(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
+function fTime(t){var p=t.split(':'),h=+p[0],m=p[1];return ((h%12)||12)+':'+m+' '+(h<12?'AM':'PM')}
+function fWhen(s){return fDate(s.date)+', '+fTime(s.time)}
+function fStamp(ms){return new Date(ms).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}
+function initials(n){return n.replace(/^Dr\.?\s+/i,'').split(/\s+/).slice(0,2).map(function(x){return x[0]}).join('').toUpperCase()}
+
+/* ---------- password hashing (SHA-256 with a fixed demo salt) ---------- */
+async function hash(p){
+  try{var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('habs-demo|'+p));return Array.from(new Uint8Array(b)).map(function(x){return pad(x.toString(16))}).join('')}
+  catch(e){var h=0;for(var i=0;i<p.length;i++){h=(h*31+p.charCodeAt(i))|0}return 'f'+h}
+}
+
+/* ---------- seed data ---------- */
+async function seed(){
+  db={ver:1,seq:100,departments:[],doctors:[],patients:[],users:[],slots:[],appointments:[],notifications:[]};
+  var dep=[['Cardiology','Heart and blood-pressure care'],['Dermatology','Skin, hair and nail conditions'],['Pediatrics','Care for infants, children and teenagers'],['Orthopedics','Bones, joints and muscles'],['General Medicine','First point of contact for common conditions']];
+  dep.forEach(function(d){db.departments.push({id:uid('dep'),name:d[0],description:d[1],active:true})});
+  function D(n){return db.departments.filter(function(d){return d.name===n})[0].id}
+  var docs=[['Dr. Anita Sharma','Heart failure and hypertension','Cardiology','Consults on heart failure, high blood pressure and cardiac rehabilitation.','doctor@habs.test'],
+    ['Dr. Rohan Mehta','Preventive cardiology','Cardiology','Focuses on cholesterol, lifestyle risk and long-term heart health.','rohan@habs.test'],
+    ['Dr. Priya Nair','Medical dermatology','Dermatology','Treats eczema, acne and other chronic skin conditions.','priya@habs.test'],
+    ['Dr. Deepak Joshi','Pediatric dermatology','Dermatology','Skin care for children, including rashes and allergies.','deepak@habs.test'],
+    ['Dr. Samir Karki','Child development','Pediatrics','Routine check-ups, vaccinations and growth monitoring.','samir@habs.test'],
+    ['Dr. Lena Okafor','Adolescent health','Pediatrics','Supports teenagers with general and nutritional concerns.','lena@habs.test'],
+    ['Dr. Tomas Silva','Sports injuries','Orthopedics','Joint, ligament and fracture follow-up care.','tomas@habs.test'],
+    ['Dr. Hana Yoshida','Family medicine','General Medicine','Common illnesses, health checks and referrals.','hana@habs.test']];
+  var dh=await hash('doctor123'), ph=await hash('patient123'), ah=await hash('admin123');
+  db.users.push({id:uid('u'),email:'admin@habs.test',pass:ah,role:'Administrator',name:'Hospital Admin',refId:null});
+  docs.forEach(function(d,i){
+    var u={id:uid('u'),email:d[4],pass:dh,role:'Doctor',name:d[0]};var did=uid('doc');u.refId=did;db.users.push(u);
+    db.doctors.push({id:did,userId:u.id,name:d[0],specialization:d[1],departmentId:D(d[2]),bio:d[3],active:true});
+    var morning=['09:00','09:30','10:00','10:30','11:00'],after=['14:00','14:30','15:00','15:30'];
+    for(var o=1;o<=7;o++){ if((o+i)%4===0) continue;
+      (((o+i)%2)?morning:after).forEach(function(t){db.slots.push({id:uid('s'),doctorId:did,date:ds(addDays(o)),time:t,status:'Available'})}) }
+  });
+  [['Sita Rai','patient@habs.test','9800000001'],['Bikash Tamang','bikash@habs.test','9800000002']].forEach(function(p){
+    var u={id:uid('u'),email:p[1],pass:ph,role:'Patient',name:p[0]};var pid=uid('pat');u.refId=pid;db.users.push(u);
+    db.patients.push({id:pid,userId:u.id,name:p[0],email:p[1],phone:p[2],active:true})});
+  // example appointments so every screen has something to show
+  function slotOf(doc,off,pred){return db.slots.filter(function(s){return s.doctorId===doc&&s.date===ds(addDays(off))&&s.status==='Available'&&(!pred||pred(s))})[0]}
+  function mk(pat,doc,s,status,reason,note){if(!s)return;s.status='Booked';var a={id:uid('apt'),patientId:pat.id,doctorId:doc.id,slotId:s.id,status:status,reason:reason,note:note||'',createdAt:Date.now()-3600e3,updatedAt:Date.now()-1800e3};db.appointments.push(a);return a}
+  var sita=db.patients[0],bik=db.patients[1],sharma=db.doctors[0],silva=db.doctors[6],yoshi=db.doctors[7];
+  var any=function(doc){for(var o=1;o<=7;o++){var s=slotOf(doc.id,o);if(s)return s}};
+  mk(sita,sharma,any(sharma),'Pending','Follow-up on blood pressure readings');
+  var a2=mk(sita,silva,any(silva),'Approved','Knee pain after a run','Please bring any previous scan results.');
+  mk(bik,sharma,db.slots.filter(function(s){return s.doctorId===sharma.id&&s.status==='Available'})[0],'Pending','Chest tightness when climbing stairs');
+  mk(bik,yoshi,any(yoshi),'Pending','General health check');
+  if(a2) db.notifications.push({id:uid('n'),userId:sita.userId,text:'Dr. Tomas Silva approved your appointment. Note: Please bring any previous scan results.',createdAt:Date.now()-1500e3,read:false,apptId:a2.id});
+  saveDB();
+}
+
+/* ---------- domain helpers ---------- */
+function me(){var id=getSess();return id?db.users.filter(function(u){return u.id===id})[0]:null}
+function byId(list,id){return db[list].filter(function(x){return x.id===id})[0]}
+function dept(id){return byId('departments',id)}
+function doctorOf(a){return byId('doctors',a.doctorId)}
+function slotOfA(a){return byId('slots',a.slotId)}
+function patientOf(a){return byId('patients',a.patientId)}
+function isActiveDoctor(d){return d.active&&dept(d.departmentId)&&dept(d.departmentId).active}
+function openSlots(docId){var now=Date.now();return db.slots.filter(function(s){return s.doctorId===docId&&s.status==='Available'&&dt(s).getTime()>now}).sort(function(a,b){return dt(a)-dt(b)})}
+function notify(userId,text,apptId){db.notifications.push({id:uid('n'),userId:userId,text:text,createdAt:Date.now(),read:false,apptId:apptId||null})}
+function myPatient(){var u=me();return u&&u.role==='Patient'?byId('patients',u.refId):null}
+function myDoctor(){var u=me();return u&&u.role==='Doctor'?byId('doctors',u.refId):null}
+function unread(){var u=me();return u?db.notifications.filter(function(n){return n.userId===u.id&&!n.read}).length:0}
+function pendingCount(){var d=myDoctor();return d?db.appointments.filter(function(a){return a.doctorId===d.id&&a.status==='Pending'}).length:0}
+function isActiveAppt(a){return a.status==='Pending'||a.status==='Approved'}
+function groupByDate(slots){var m={};slots.forEach(function(s){(m[s.date]=m[s.date]||[]).push(s)});return Object.keys(m).sort().map(function(k){return [k,m[k]]})}
+
+/* ---------- UI helpers ---------- */
+function toast(msg,bad){var t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=msg;$('#toast').appendChild(t);setTimeout(function(){t.remove()},4200)}
+function modal(inner){var m=$('#modal');m.innerHTML='<div class="overlay" data-action="close-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt">'+inner+'</div></div>';var f=m.querySelector('input:not([type=hidden]),select,textarea,button.btn');if(f)f.focus()}
+function closeModal(){$('#modal').innerHTML=''}
+function pill(s){return '<span class="pill p-'+esc(s)+'">'+esc(s)+'</span>'}
+function empty(t,s){return '<div class="card empty"><strong>'+esc(t)+'</strong>'+esc(s||'')+'</div>'}
+function flow(hl){var st=['Search a doctor','View profile and slots','Select a slot','Request created as Pending','Doctor approves or rejects','You get a notification'];return '<ol class="flow">'+st.map(function(s,i){return '<li'+(i===hl?' class="hl"':'')+'>'+s+'</li>'}).join('')+'</ol>'}
+function apptCard(a,mode){
+  var d=doctorOf(a),s=slotOfA(a),p=patientOf(a),dp=d&&dept(d.departmentId);
+  var who=mode==='doctor'?esc(p?p.name:'Patient'):esc(d?d.name:'Doctor');
+  var h='<article class="card appt"><div class="row between"><div class="row"><div class="avatar">'+esc(initials(mode==='doctor'?(p?p.name:'P'):(d?d.name:'D')))+'</div><div><h3>'+who+'</h3><span class="muted small">'+(mode==='doctor'?esc(p?p.email:''):esc((dp?dp.name:'')+' · '+(d?d.specialization:'')))+'</span></div></div>'+pill(a.status)+'</div>';
+  h+='<div class="meta"><span><strong style="color:var(--fg)">'+esc(s?fWhen(s):'')+'</strong></span><span>Requested '+esc(fStamp(a.createdAt))+'</span>'+(a.reason?'<span>Reason: '+esc(a.reason)+'</span>':'')+'</div>';
+  if(a.note) h+='<div class="note">Doctor’s note: '+esc(a.note)+'</div>';
+  if(a.status==='Pending'&&mode==='patient') h+='<p class="muted small">Waiting for the doctor to approve or reject this request.</p>';
+  var act='';
+  if(mode==='patient'&&isActiveAppt(a)) act='<button class="btn sec sm" data-action="resched" data-id="'+a.id+'">Reschedule</button><button class="btn bad sm" data-action="cancel-ask" data-id="'+a.id+'">Cancel appointment</button>';
+  if(mode==='doctor'&&a.status==='Pending') act='<button class="btn good sm" data-action="decide-ask" data-id="'+a.id+'" data-d="Approved">Approve</button><button class="btn bad sm" data-action="decide-ask" data-id="'+a.id+'" data-d="Rejected">Reject</button>';
+  if(act) h+='<div class="row">'+act+'</div>';
+  return h+'</article>';
+}
+
+/* ---------- views ---------- */
+var VIEWS={};
+function nav(u){
+  var R={Patient:[['home','Home'],['doctors','Find doctors'],['appointments','My appointments'],['notifications','Notifications']],
+    Doctor:[['home','Home'],['requests','Requests'],['slots','My slots'],['notifications','Notifications']],
+    Administrator:[['home','Home'],['patients','Patients'],['manage-doctors','Doctors'],['departments','Departments']]}[u.role];
+  var cur=route().name;
+  return R.map(function(r){
+    var n=r[0]==='notifications'?unread():(r[0]==='requests'?pendingCount():0);
+    var on=(cur===r[0])||(r[0]==='doctors'&&cur==='doctor');
+    return '<a href="#'+r[0]+'"'+(on?' aria-current="page"':'')+'>'+r[1]+(n?'<span class="badge" aria-label="'+n+' new">'+n+'</span>':'')+'</a>'}).join('');
+}
+function renderTop(){
+  var u=me(),h='<a class="brand" href="#'+(u?'home':'login')+'"><span class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>HABS</a>';
+  if(u) h+='<nav class="nav" aria-label="Main">'+nav(u)+'</nav><div class="who"><div><strong>'+esc(u.name)+'</strong><small>'+esc(u.role)+'</small></div><button class="btn sec sm" data-action="logout">Log out</button></div>';
+  else h+='<div class="who"><a class="btn sec sm" href="#login">Log in</a><a class="btn sm" href="#register">Register</a></div>';
+  $('#topwrap').innerHTML=h;
+}
+function route(){
+  var h=(location.hash||'').replace(/^#/,'');
+  if(h.indexOf('doctor-')===0) return {name:'doctor',id:h.slice(7)};
+  return {name:h||'home'};
+}
+var ACCESS={home:['Patient','Doctor','Administrator'],doctors:['Patient'],doctor:['Patient'],appointments:['Patient'],notifications:['Patient','Doctor'],requests:['Doctor'],slots:['Doctor'],patients:['Administrator'],'manage-doctors':['Administrator'],departments:['Administrator']};
+function render(){
+  if(!db) return;
+  var u=me(),r=route(),app=$('#app');
+  if(u&&!u.active_ok){}
+  if(!u&&r.name!=='login'&&r.name!=='register'){location.hash='#login';return}
+  if(u&&(r.name==='login'||r.name==='register')){location.hash='#home';return}
+  if(u&&!ACCESS[r.name]){r={name:'home'}}
+  if(u&&ACCESS[r.name]&&ACCESS[r.name].indexOf(u.role)<0){location.hash='#home';return}
+  var fn=VIEWS[r.name==='home'&&u?'home'+u.role:r.name]||VIEWS.login;
+  app.innerHTML=fn(r);renderTop();
+  var t=document.title;window.scrollTo(0,0);
+}
+
+/* auth views */
+VIEWS.login=function(){
+  return '<section class="auth"><div class="stack" style="gap:18px"><div><h1>Book a hospital appointment without the phone calls</h1><p class="muted" style="margin-top:10px;max-width:46ch">Find a doctor, see real availability, and send an appointment request. The doctor reviews it and you are notified of the decision.</p></div>'+flow(3)+'<p class="small muted">A booking is a request. It stays Pending until the doctor approves or rejects it.</p></div>'+
+  '<div class="card stack"><h2 id="lt">Log in</h2><form data-form="login" class="stack" novalidate><div><label for="l-email">Email</label><input id="l-email" type="email" autocomplete="username" required></div><div><label for="l-pass">Password</label><input id="l-pass" type="password" autocomplete="current-password" required></div><div class="err" id="l-err" role="alert"></div><button class="btn" type="submit">Log in</button></form>'+
+  '<p class="small muted">No account? <a href="#register">Register as a patient</a></p><hr style="border:0;border-top:1px solid var(--line);width:100%"><div><p class="small muted" style="margin-bottom:8px">Try a demo account</p><div class="demo"><button class="btn sec" data-action="demo" data-r="patient">Patient<small>Sita Rai</small></button><button class="btn sec" data-action="demo" data-r="doctor">Doctor<small>Dr. Sharma</small></button><button class="btn sec" data-action="demo" data-r="admin">Admin<small>Hospital Admin</small></button></div></div></div></section>';
+};
+VIEWS.register=function(){
+  return '<section class="auth"><div class="stack" style="gap:14px"><h1>Create a patient account</h1><p class="muted" style="max-width:44ch">Registration creates a patient account only. After registering you log in and can search for doctors and request appointments.</p><div class="note">Demo only: use made-up details. Nothing leaves this browser.</div></div>'+
+  '<form class="card" data-form="register" novalidate><h2 style="margin-bottom:14px">Your details</h2><div class="field"><label for="r-name">Full name</label><input id="r-name" autocomplete="name" required></div><div class="form-row"><div class="field"><label for="r-email">Email</label><input id="r-email" type="email" autocomplete="email" required></div><div class="field"><label for="r-phone">Phone (optional)</label><input id="r-phone" type="tel" autocomplete="tel"></div></div><div class="form-row"><div class="field"><label for="r-pass">Password</label><input id="r-pass" type="password" autocomplete="new-password" required><span class="small muted">At least 8 characters, with a letter and a number.</span></div><div class="field"><label for="r-pass2">Confirm password</label><input id="r-pass2" type="password" autocomplete="new-password" required></div></div><div class="err" id="r-err" role="alert"></div><div class="row" style="margin-top:12px"><button class="btn" type="submit">Create account</button><a class="btn ghost" href="#login">I already have an account</a></div></form></section>';
+};
+
+/* patient views */
+VIEWS.homePatient=function(){
+  var p=myPatient(),mine=db.appointments.filter(function(a){return a.patientId===p.id});
+  var up=mine.filter(function(a){return isActiveAppt(a)&&dt(slotOfA(a)).getTime()>Date.now()}).sort(function(a,b){return dt(slotOfA(a))-dt(slotOfA(b))});
+  var pend=mine.filter(function(a){return a.status==='Pending'}).length;
+  var h='<div class="head"><div><h1>Hello, '+esc(p.name.split(' ')[0])+'</h1><p>Find a doctor and manage your appointment requests.</p></div><a class="btn" href="#doctors">Find a doctor</a></div>';
+  h+='<div class="card" style="margin-bottom:16px"><form data-form="quicksearch" class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><label for="qs" class="muted small" style="font-weight:500">Search by doctor, department or specialization</label><input id="qs" placeholder="e.g. cardiology or skin"></div><button class="btn" style="align-self:flex-end" type="submit">Search</button></form></div>';
+  h+='<div class="grid g2"><div class="stack"><h2>Upcoming</h2>'+(up.length?up.slice(0,2).map(function(a){return apptCard(a,'patient')}).join(''):empty('Nothing booked yet','Search for a doctor and send your first request.'))+(up.length>2?'<a href="#appointments">See all appointments</a>':'')+'</div>';
+  h+='<div class="stack"><h2>How it works</h2><div class="card">'+flow(3)+'<p class="small muted" style="margin-top:12px">You have <strong>'+pend+'</strong> request'+(pend===1?'':'s')+' waiting for a doctor’s decision.</p></div></div></div>';
+  return h;
+};
+function doctorCard(d){
+  var dp=dept(d.departmentId),n=openSlots(d.id),nx=n[0];
+  return '<article class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div class="avatar">'+esc(initials(d.name))+'</div><div style="min-width:0;flex:1"><h3>'+esc(d.name)+'</h3><p class="muted small">'+esc(d.specialization)+'</p><div class="row" style="margin-top:8px;gap:6px"><span class="tag">'+esc(dp?dp.name:'')+'</span></div></div></div><p class="small" style="margin:12px 0 14px">'+(nx?'Next available: <strong>'+esc(fWhen(nx))+'</strong> · '+n.length+' open slot'+(n.length===1?'':'s'):'<span class="muted">No available slots right now</span>')+'</p><a class="btn sec sm" href="#doctor-'+d.id+'">View profile and slots</a></article>';
+}
+var searchState={q:'',dept:'',date:''};
+function searchDoctors(){
+  var q=searchState.q.trim().toLowerCase();
+  return db.doctors.filter(function(d){
+    if(!isActiveDoctor(d)) return false;
+    var dp=dept(d.departmentId);
+    if(searchState.dept&&d.departmentId!==searchState.dept) return false;
+    if(q&&(d.name+' '+d.specialization+' '+(dp?dp.name:'')).toLowerCase().indexOf(q)<0) return false;
+    if(searchState.date&&!openSlots(d.id).some(function(s){return s.date===searchState.date})) return false;
+    return true;
+  });
+}
+function resultsHTML(){
+  var r=searchDoctors();
+  return '<p class="muted small" style="margin-bottom:12px">'+r.length+' doctor'+(r.length===1?'':'s')+' found</p>'+(r.length?'<div class="grid g2">'+r.map(doctorCard).join('')+'</div>':empty('No doctors found','Try a different name, department or date.'));
+}
+VIEWS.doctors=function(){
+  var opts='<option value="">All departments</option>'+db.departments.filter(function(d){return d.active}).map(function(d){return '<option value="'+d.id+'"'+(searchState.dept===d.id?' selected':'')+'>'+esc(d.name)+'</option>'}).join('');
+  return '<div class="head"><div><h1>Find a doctor</h1><p>Search, then open a profile to see available slots.</p></div></div><div class="card" style="margin-bottom:18px"><div class="form-row"><div><label for="s-q">Name, specialization or department</label><input id="s-q" data-input="search" value="'+esc(searchState.q)+'" placeholder="e.g. Sharma, pediatrics"></div><div><label for="s-dept">Department</label><select id="s-dept" data-input="search">'+opts+'</select></div><div><label for="s-date">Available on</label><input id="s-date" type="date" min="'+ds(new Date())+'" data-input="search" value="'+esc(searchState.date)+'"></div></div><div style="margin-top:10px"><button class="btn ghost sm" data-action="clear-search">Clear filters</button></div></div><div id="results">'+resultsHTML()+'</div>';
+};
+VIEWS.doctor=function(r){
+  var d=byId('doctors',r.id);
+  if(!d||!isActiveDoctor(d)) return '<a href="#doctors">← Back to search</a>'+empty('Doctor not available','This profile cannot be shown right now.');
+  var dp=dept(d.departmentId),sl=openSlots(d.id);
+  var h='<p style="margin-bottom:14px"><a href="#doctors">← Back to search</a></p><div class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:18px"><div class="avatar lg">'+esc(initials(d.name))+'</div><div style="min-width:0"><h1>'+esc(d.name)+'</h1><p class="muted" style="margin:4px 0 10px">'+esc(d.specialization)+'</p><span class="tag">'+esc(dp.name)+'</span><p style="margin-top:14px;max-width:62ch">'+esc(d.bio)+'</p></div></div></div>';
+  h+='<div class="card" style="margin-top:16px"><h2>Available slots</h2><p class="muted small" style="margin:4px 0 6px">Viewing slots does not create an appointment. Pick a time to send a request; it stays Pending until '+esc(d.name)+' decides.</p>';
+  h+=sl.length?groupByDate(sl).map(function(g){return '<div class="dayblock"><h3>'+esc(fDate(g[0]))+'</h3><div class="slots">'+g[1].map(function(s){return '<button class="slot" data-action="book-ask" data-id="'+s.id+'">'+fTime(s.time)+'</button>'}).join('')+'</div></div>'}).join(''):'<div class="empty"><strong>No available slots</strong>This doctor has no open times right now. Check again later or try another doctor.</div>';
+  return h+'</div>';
+};
+var apptTab='All';
+VIEWS.appointments=function(){
+  var p=myPatient(),all=db.appointments.filter(function(a){return a.patientId===p.id}).sort(function(a,b){return dt(slotOfA(b))-dt(slotOfA(a))});
+  var tabs=['All','Pending','Approved','Rejected','Cancelled'];
+  var list=all.filter(function(a){return apptTab==='All'||a.status===apptTab});
+  return '<div class="head"><div><h1>My appointments</h1><p>Reschedule or cancel requests that are still active.</p></div><a class="btn" href="#doctors">Book another</a></div><div class="tabs" role="group" aria-label="Filter by status">'+tabs.map(function(t){var n=t==='All'?all.length:all.filter(function(a){return a.status===t}).length;return '<button class="tab" data-action="tab" data-t="'+t+'" aria-pressed="'+(apptTab===t)+'">'+t+' ('+n+')</button>'}).join('')+'</div><div class="stack">'+(list.length?list.map(function(a){return apptCard(a,'patient')}).join(''):empty('No '+(apptTab==='All'?'':apptTab.toLowerCase()+' ')+'appointments','Booked requests will show up here.'))+'</div>';
+};
+VIEWS.notifications=function(){
+  var u=me(),l=db.notifications.filter(function(n){return n.userId===u.id}).sort(function(a,b){return b.createdAt-a.createdAt});
+  return '<div class="head"><div><h1>Notifications</h1><p>Updates about your appointment requests.</p></div>'+(unread()?'<button class="btn sec" data-action="read-all">Mark all as read</button>':'')+'</div><div class="stack">'+(l.length?l.map(function(n){return '<div class="card notice'+(n.read?'':' unread')+'"><span class="dot'+(n.read?' read':'')+'" aria-label="'+(n.read?'Read':'Unread')+'"></span><div><p>'+esc(n.text)+'</p><p class="muted small">'+esc(fStamp(n.createdAt))+'</p></div></div>'}).join(''):empty('No notifications yet','You will be notified when a doctor approves or rejects a request.'))+'</div>';
+};
+
+/* doctor views */
+VIEWS.homeDoctor=function(){
+  var d=myDoctor(),mine=db.appointments.filter(function(a){return a.doctorId===d.id}),pend=mine.filter(function(a){return a.status==='Pending'}),
+    up=mine.filter(function(a){return a.status==='Approved'&&dt(slotOfA(a)).getTime()>Date.now()}).sort(function(a,b){return dt(slotOfA(a))-dt(slotOfA(b))}),av=openSlots(d.id).length;
+  return '<div class="head"><div><h1>'+esc(d.name)+'</h1><p>'+esc(d.specialization)+' · '+esc(dept(d.departmentId).name)+'</p></div></div><div class="grid g3" style="margin-bottom:22px"><a class="card" href="#requests" style="text-decoration:none;color:inherit"><span class="muted small">Requests to review</span><div style="font:800 2rem var(--font-head)">'+pend.length+'</div></a><div class="card"><span class="muted small">Approved, upcoming</span><div style="font:800 2rem var(--font-head)">'+up.length+'</div></div><a class="card" href="#slots" style="text-decoration:none;color:inherit"><span class="muted small">Open slots</span><div style="font:800 2rem var(--font-head)">'+av+'</div></a></div><h2 style="margin-bottom:12px">Upcoming approved appointments</h2><div class="stack">'+(up.length?up.map(function(a){return apptCard(a,'doctor')}).join(''):empty('No approved appointments yet','Approve a pending request to see it here.'))+'</div>';
+};
+VIEWS.requests=function(){
+  var d=myDoctor(),mine=db.appointments.filter(function(a){return a.doctorId===d.id}).sort(function(a,b){return b.createdAt-a.createdAt}),
+    pend=mine.filter(function(a){return a.status==='Pending'}),done=mine.filter(function(a){return a.status!=='Pending'});
+  return '<div class="head"><div><h1>Appointment requests</h1><p>Patients book a slot; you approve or reject the request.</p></div></div><h2 style="margin-bottom:12px">Pending ('+pend.length+')</h2><div class="stack">'+(pend.length?pend.map(function(a){return apptCard(a,'doctor')}).join(''):empty('All caught up','There are no pending requests.'))+'</div>'+(done.length?'<h2 style="margin:28px 0 12px">Decided and closed</h2><div class="stack">'+done.map(function(a){return apptCard(a,'doctor')}).join('')+'</div>':'');
+};
+var slotsDate='';
+VIEWS.slots=function(){
+  var d=myDoctor(),all=db.slots.filter(function(s){return s.doctorId===d.id&&dt(s).getTime()>Date.now()-3600e3*2&&s.date>=ds(new Date())}).sort(function(a,b){return dt(a)-dt(b)});
+  var today=ds(addDays(1));
+  var body=all.length?groupByDate(all).map(function(g){return '<div class="dayblock"><h3>'+esc(fDate(g[0]))+'</h3><div class="slots">'+g[1].map(function(s){
+    return s.status==='Available'?'<span class="slotline"><strong>'+fTime(s.time)+'</strong><button class="btn ghost sm" data-action="slot-edit" data-id="'+s.id+'">Edit</button><button class="btn ghost sm" data-action="slot-del" data-id="'+s.id+'" aria-label="Remove '+fTime(s.time)+' slot on '+esc(fDate(s.date))+'">Remove</button></span>':'<span class="slot booked" title="Booked by a patient">'+fTime(s.time)+' · Booked</span>'}).join('')+'</div></div>'}).join(''):empty('No upcoming slots','Add availability below so patients can book you.');
+  return '<div class="head"><div><h1>My availability</h1><p>You create and manage slots. Patients can only view and book them.</p></div></div><div class="card" style="margin-bottom:18px"><h2>Add slots</h2><form data-form="slots" class="stack" novalidate style="margin-top:12px"><div class="form-row"><div><label for="a-date">Date</label><input id="a-date" type="date" min="'+ds(new Date())+'" value="'+today+'" required></div><div><label for="a-from">From</label><input id="a-from" type="time" value="09:00" required></div><div><label for="a-to">Until</label><input id="a-to" type="time" value="11:00" required></div><div><label for="a-len">Slot length</label><select id="a-len"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div></div><div class="err" id="a-err" role="alert"></div><div><button class="btn" type="submit">Add slots</button></div></form></div><div class="card"><h2>Upcoming slots</h2><p class="muted small" style="margin:4px 0 0">Booked slots are locked. Reject or wait for the patient to cancel to free them.</p>'+body+'</div>';
+};
+
+/* admin views */
+VIEWS.homeAdministrator=function(){
+  var c=function(k,f){return db[k].filter(f||function(){return true}).length},st=function(s){return db.appointments.filter(function(a){return a.status===s}).length};
+  var tile=function(l,v,href){return '<a class="card" href="'+href+'" style="text-decoration:none;color:inherit"><span class="muted small">'+l+'</span><div style="font:800 2rem var(--font-head)">'+v+'</div></a>'};
+  return '<div class="head"><div><h1>Administration</h1><p>Maintain the information the booking process depends on.</p></div></div><div class="grid g3">'+tile('Patients',c('patients',function(x){return x.active})+' active','#patients')+tile('Doctors',c('doctors',function(x){return x.active})+' active','#manage-doctors')+tile('Departments',c('departments',function(x){return x.active})+' active','#departments')+'</div><h2 style="margin:26px 0 12px">Appointments by status</h2><div class="card row" style="gap:20px">'+['Pending','Approved','Rejected','Cancelled'].map(function(s){return '<div>'+pill(s)+'<div style="font:800 1.6rem var(--font-head);margin-top:4px">'+st(s)+'</div></div>'}).join('')+'</div>';
+};
+var pq='';
+VIEWS.patients=function(){
+  return '<div class="head"><div><h1>Patient records</h1><p>View and update patient details, or deactivate an account. Patients register themselves.</p></div></div><div class="card" style="margin-bottom:16px"><label for="p-q">Search patients</label><input id="p-q" data-input="psearch" value="'+esc(pq)+'" placeholder="Name or email"></div><div id="ptable">'+patientsTable()+'</div>';
+};
+function patientsTable(){
+  var l=db.patients.filter(function(p){return !pq||(p.name+' '+p.email).toLowerCase().indexOf(pq.toLowerCase())>=0});
+  if(!l.length) return empty('No patients found','Try a different search.');
+  return '<div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Appointments</th><th>Status</th><th></th></tr></thead><tbody>'+l.map(function(p){var n=db.appointments.filter(function(a){return a.patientId===p.id}).length;return '<tr><td><strong>'+esc(p.name)+'</strong></td><td>'+esc(p.email)+'</td><td>'+esc(p.phone||'-')+'</td><td>'+n+'</td><td>'+pill(p.active?'Active':'Inactive')+'</td><td class="actions"><button class="btn sec sm" data-action="pat-edit" data-id="'+p.id+'">View / edit</button> <button class="btn ghost sm" data-action="pat-toggle" data-id="'+p.id+'">'+(p.active?'Deactivate':'Reactivate')+'</button></td></tr>'}).join('')+'</tbody></table></div>';
+}
+VIEWS['manage-doctors']=function(){
+  return '<div class="head"><div><h1>Doctor profiles</h1><p>Each doctor belongs to an active department.</p></div><button class="btn" data-action="doc-add">Add doctor</button></div><div class="tablewrap"><table><thead><tr><th>Doctor</th><th>Department</th><th>Login email</th><th>Status</th><th></th></tr></thead><tbody>'+db.doctors.map(function(d){var dp=dept(d.departmentId),u=byId('users',d.userId);return '<tr><td><strong>'+esc(d.name)+'</strong><div class="muted small">'+esc(d.specialization)+'</div></td><td>'+esc(dp?dp.name:'')+(dp&&!dp.active?' <span class="muted small">(inactive)</span>':'')+'</td><td>'+esc(u?u.email:'')+'</td><td>'+pill(d.active?'Active':'Inactive')+'</td><td class="actions"><button class="btn sec sm" data-action="doc-edit" data-id="'+d.id+'">Edit</button> <button class="btn ghost sm" data-action="doc-toggle" data-id="'+d.id+'">'+(d.active?'Deactivate':'Reactivate')+'</button></td></tr>'}).join('')+'</tbody></table></div>';
+};
+VIEWS.departments=function(){
+  return '<div class="head"><div><h1>Departments</h1><p>Names must be unique. A department with active doctors cannot be deactivated.</p></div><button class="btn" data-action="dep-add">Add department</button></div><div class="tablewrap"><table><thead><tr><th>Department</th><th>Description</th><th>Active doctors</th><th>Status</th><th></th></tr></thead><tbody>'+db.departments.map(function(d){var n=db.doctors.filter(function(x){return x.departmentId===d.id&&x.active}).length;return '<tr><td><strong>'+esc(d.name)+'</strong></td><td>'+esc(d.description)+'</td><td>'+n+'</td><td>'+pill(d.active?'Active':'Inactive')+'</td><td class="actions"><button class="btn sec sm" data-action="dep-edit" data-id="'+d.id+'">Edit</button> <button class="btn ghost sm" data-action="dep-toggle" data-id="'+d.id+'">'+(d.active?'Deactivate':'Reactivate')+'</button></td></tr>'}).join('')+'</tbody></table></div>';
+};
+
+/* ---------- actions ---------- */
+function rerender(){render()}
+function confirmBox(title,body,okLabel,action,id,extra,bad){
+  modal('<h2 id="mt">'+esc(title)+'</h2><p class="muted" style="margin-bottom:6px">'+body+'</p><div class="actions"><button class="btn sec" data-action="close">Keep as is</button><button class="btn'+(bad?' bad':'')+'" data-action="'+action+'" data-id="'+esc(id||'')+'" '+(extra||'')+'>'+esc(okLabel)+'</button></div>');
+}
+var A={
+ close:closeModal,'close-bg':function(e){if(e.target.classList.contains('overlay'))closeModal()},
+ theme:function(){var r=document.documentElement,cur=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'),n=cur==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('habs.theme',n)}catch(e){}},
+ logout:function(){setSess(null);location.hash='#login';render();toast('You have been logged out.')},
+ demo:async function(el){var m={patient:'patient@habs.test',doctor:'doctor@habs.test',admin:'admin@habs.test'},pw={patient:'patient123',doctor:'doctor123',admin:'admin123'};await doLogin(m[el.dataset.r],pw[el.dataset.r])},
+ tab:function(el){apptTab=el.dataset.t;rerender()},
+ 'clear-search':function(){searchState={q:'',dept:'',date:''};rerender()},
+ 'read-all':function(){var u=me();db.notifications.forEach(function(n){if(n.userId===u.id)n.read=true});saveDB();rerender()},
+ 'reset-ask':function(){modal('<h2 id="mt">Reset demo data?</h2><p class="muted">This removes everything stored in this browser, including accounts and appointments you created, and restores the sample hospital.</p><div class="actions"><button class="btn sec" data-action="close">Cancel</button><button class="btn bad" data-action="reset-do">Reset</button></div>')},
+ 'reset-do':async function(){closeModal();setSess(null);try{localStorage.removeItem(KEY)}catch(e){}memDB=null;await seed();location.hash='#login';render();toast('Demo data restored.')},
+ /* booking (US10) */
+ 'book-ask':function(el){var s=byId('slots',el.dataset.id);if(!s||s.status!=='Available'||dt(s)<=new Date()){toast('That slot is no longer available.',true);rerender();return}
+   var d=byId('doctors',s.doctorId),dp=dept(d.departmentId);
+   modal('<form data-form="book" data-slot="'+s.id+'"><h2 id="mt">Confirm your request</h2><dl class="sum"><dt>Doctor</dt><dd>'+esc(d.name)+'</dd><dt>Department</dt><dd>'+esc(dp.name)+'</dd><dt>Date</dt><dd>'+esc(fDate(s.date))+'</dd><dt>Time</dt><dd>'+fTime(s.time)+'</dd></dl><div class="field"><label for="b-reason">Reason for visit (optional)</label><textarea id="b-reason" maxlength="200" placeholder="Short description for the doctor"></textarea></div><div class="note">This sends a request with status <strong>Pending</strong>. It is not confirmed until the doctor approves it.</div><div class="actions"><button type="button" class="btn sec" data-action="close">Cancel</button><button class="btn" type="submit">Send request</button></div></form>')},
+ resched:function(el){var a=byId('appointments',el.dataset.id),s=slotOfA(a),sl=openSlots(a.doctorId).filter(function(x){return x.id!==a.slotId});
+   var d=doctorOf(a);
+   modal('<form data-form="resched" data-id="'+a.id+'"><h2 id="mt">Reschedule appointment</h2><p class="muted small" style="margin-bottom:10px">Currently <strong style="color:var(--fg)">'+esc(fWhen(s))+'</strong> with '+esc(d.name)+'. A new time returns the request to Pending for the doctor to review again.</p>'+(sl.length?groupByDate(sl).map(function(g){return '<div class="dayblock"><h3>'+esc(fDate(g[0]))+'</h3><div class="pick">'+g[1].map(function(x){return '<span><input type="radio" name="ns" id="ns-'+x.id+'" value="'+x.id+'" required><label for="ns-'+x.id+'">'+fTime(x.time)+'</label></span>'}).join('')+'</div></div>'}).join(''):'<div class="note warn">This doctor has no other available slots right now.</div>')+'<div class="actions"><button type="button" class="btn sec" data-action="close">Close</button>'+(sl.length?'<button class="btn" type="submit">Request new time</button>':'')+'</div></form>')},
+ 'cancel-ask':function(el){var a=byId('appointments',el.dataset.id);confirmBox('Cancel this appointment?','Your '+esc(fWhen(slotOfA(a)))+' appointment with '+esc(doctorOf(a).name)+' will be cancelled and the slot released.','Cancel appointment','cancel-do',a.id,'',true)},
+ 'cancel-do':function(el){var a=byId('appointments',el.dataset.id);if(!a||!isActiveAppt(a)){closeModal();return}
+   a.status='Cancelled';a.updatedAt=Date.now();var s=slotOfA(a);s.status='Available';var d=doctorOf(a),p=patientOf(a);
+   notify(p.userId,'You cancelled your appointment with '+d.name+' on '+fWhen(s)+'.',a.id);notify(d.userId,p.name+' cancelled the appointment on '+fWhen(s)+'. The slot is open again.',a.id);saveDB();closeModal();rerender();toast('Appointment cancelled.')},
+ /* doctor decision (US14) */
+ 'decide-ask':function(el){var a=byId('appointments',el.dataset.id),ok=el.dataset.d==='Approved',p=patientOf(a);
+   modal('<form data-form="decide" data-id="'+a.id+'" data-d="'+el.dataset.d+'"><h2 id="mt">'+(ok?'Approve':'Reject')+' this request?</h2><dl class="sum"><dt>Patient</dt><dd>'+esc(p.name)+'</dd><dt>When</dt><dd>'+esc(fWhen(slotOfA(a)))+'</dd>'+(a.reason?'<dt>Reason</dt><dd>'+esc(a.reason)+'</dd>':'')+'</dl><div class="field"><label for="d-note">Note to patient (optional)</label><textarea id="d-note" maxlength="200"></textarea></div><p class="muted small">The patient is notified of your decision.'+(ok?'':' Rejecting releases the slot.')+'</p><div class="actions"><button type="button" class="btn sec" data-action="close">Cancel</button><button class="btn '+(ok?'good':'bad')+'" type="submit">'+(ok?'Approve':'Reject')+'</button></div></form>')},
+ /* slots (US08) */
+ 'slot-del':function(el){var s=byId('slots',el.dataset.id);if(!s)return;if(s.status!=='Available'){toast('This slot is booked and cannot be removed.',true);return}confirmBox('Remove this slot?',esc(fWhen(s))+' will no longer be offered to patients.','Remove slot','slot-del-do',s.id,'',true)},
+ 'slot-del-do':function(el){var s=byId('slots',el.dataset.id);if(s&&s.status==='Available'){db.slots=db.slots.filter(function(x){return x.id!==s.id});saveDB()}closeModal();rerender();toast('Slot removed.')},
+ 'slot-edit':function(el){var s=byId('slots',el.dataset.id);if(!s||s.status!=='Available'){toast('Booked slots cannot be edited.',true);return}
+   modal('<form data-form="slotedit" data-id="'+s.id+'"><h2 id="mt">Edit slot</h2><div class="form-row"><div class="field"><label for="e-date">Date</label><input id="e-date" type="date" min="'+ds(new Date())+'" value="'+s.date+'" required></div><div class="field"><label for="e-time">Time</label><input id="e-time" type="time" value="'+s.time+'" required></div></div><div class="err" id="e-err" role="alert"></div><div class="actions"><button type="button" class="btn sec" data-action="close">Cancel</button><button class="btn" type="submit">Save</button></div></form>')},
+ /* admin: patients (US03) */
+ 'pat-edit':function(el){var p=byId('patients',el.dataset.id);modal('<form data-form="patedit" data-id="'+p.id+'"><h2 id="mt">Patient record</h2><div class="field"><label for="pe-name">Full name</label><input id="pe-name" value="'+esc(p.name)+'" required></div><div class="field"><label for="pe-email">Email (login)</label><input id="pe-email" value="'+esc(p.email)+'" disabled></div><div class="field"><label for="pe-phone">Phone</label><input id="pe-phone" value="'+esc(p.phone||'')+'"></div><div class="err" id="pe-err" role="alert"></div><div class="actions"><button type="button" class="btn sec" data-action="close">Cancel</button><button class="btn" type="submit">Save changes</button></div></form>')},
+ 'pat-toggle':function(el){var p=byId('patients',el.dataset.id);if(p.active)confirmBox('Deactivate '+p.name+'?','This patient will not be able to log in. Existing appointment records are kept.','Deactivate','pat-toggle-do',p.id,'',true);else A['pat-toggle-do']({dataset:{id:p.id}})},
+ 'pat-toggle-do':function(el){var p=byId('patients',el.dataset.id);p.active=!p.active;saveDB();closeModal();rerender();toast(p.active?'Patient reactivated.':'Patient deactivated.')},
+ /* admin: doctors (US04) */
+ 'doc-add':function(){docForm(null)},'doc-edit':function(el){docForm(byId('doctors',el.dataset.id))},
+ 'doc-toggle':function(el){var d=byId('doctors',el.dataset.id);if(!d.active&&!dept(d.departmentId).active){toast('Reactivate the department first.',true);return}d.active=!d.active;saveDB();rerender();toast(d.active?'Doctor reactivated.':'Doctor deactivated. They no longer appear in search.')},
+ /* admin: departments (US05) */
+ 'dep-add':function(){depForm(null)},'dep-edit':function(el){depForm(byId('departments',el.dataset.id))},
+ 'dep-toggle':function(el){var d=byId('departments',el.dataset.id);if(d.active){var n=db.doctors.filter(function(x){return x.departmentId===d.id&&x.active}).length;if(n){modal('<h2 id="mt">Cannot deactivate</h2><div class="note warn">'+esc(d.name)+' still has '+n+' active doctor'+(n===1?'':'s')+'. Reassign or deactivate them first.</div><div class="actions"><button class="btn" data-action="close">OK</button></div>');return}}
+   d.active=!d.active;saveDB();rerender();toast(d.active?'Department reactivated.':'Department deactivated.')}
+};
+function docForm(d){
+  var opts=db.departments.filter(function(x){return x.active||(d&&d.departmentId===x.id)}).map(function(x){return '<option value="'+x.id+'"'+(d&&d.departmentId===x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('');
+  modal('<form data-form="docform" data-id="'+(d?d.id:'')+'"><h2 id="mt">'+(d?'Edit doctor profile':'Add doctor')+'</h2><div class="field"><label for="df-name">Name</label><input id="df-name" value="'+esc(d?d.name:'Dr. ')+'" required></div><div class="form-row"><div class="field"><label for="df-spec">Specialization</label><input id="df-spec" value="'+esc(d?d.specialization:'')+'" required></div><div class="field"><label for="df-dep">Department</label><select id="df-dep">'+opts+'</select></div></div><div class="field"><label for="df-bio">Short bio</label><textarea id="df-bio" maxlength="240">'+esc(d?d.bio:'')+'</textarea></div>'+(d?'':'<div class="form-row"><div class="field"><label for="df-email">Login email</label><input id="df-email" type="email" required></div><div class="field"><label for="df-pass">Temporary password</label><input id="df-pass" value="doctor123" required></div></div>')+'<div class="err" id="df-err" role="alert"></div><div class="actions"><button type="button" class="btn sec" data-action="close">Cancel</button><button class="btn" type="submit">Save profile</button></div></form>');
+}
+function depForm(d){
+  modal('<form data-form="depform" data-id="'+(d?d.id:'')+'"><h2 id="mt">'+(d?'Edit department':'Add department')+'</h2><div class="field"><label for="dp-name">Name</label><input id="dp-name" value="'+esc(d?d.name:'')+'" required></div><div class="field"><label for="dp-desc">Description</label><input id="dp-desc" value="'+esc(d?d.description:'')+'"></div><div class="err" id="dp-err" role="alert"></div><div class="actions"><button type="button" class="btn sec" data-action="close">Cancel</button><button class="btn" type="submit">Save department</button></div></form>');
+}
+
+async function doLogin(email,pass){
+  var u=db.users.filter(function(x){return x.email.toLowerCase()===String(email).trim().toLowerCase()})[0],err=$('#l-err'),ph=await hash(pass);
+  var fail=function(m){if(err)err.textContent=m};
+  if(!u||u.pass!==ph) return fail('Email or password is incorrect. Check both and try again.');
+  var ref=u.role==='Patient'?byId('patients',u.refId):(u.role==='Doctor'?byId('doctors',u.refId):{active:true});
+  if(ref&&ref.active===false) return fail('This account is inactive. Contact the hospital administrator.');
+  setSess(u.id);location.hash='#home';render();
+}
+
+/* ---------- forms ---------- */
+var F={
+ login:function(f){doLogin($('#l-email').value,$('#l-pass').value)},
+ register:async function(){
+   var name=$('#r-name').value.trim(),email=$('#r-email').value.trim().toLowerCase(),phone=$('#r-phone').value.trim(),p1=$('#r-pass').value,p2=$('#r-pass2').value,err=$('#r-err');
+   var bad=function(m){err.textContent=m};
+   if(name.length<2) return bad('Enter your full name.');
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad('Enter a valid email address, like name@example.com.');
+   if(p1.length<8||!/[A-Za-z]/.test(p1)||!/\d/.test(p1)) return bad('Use a password with at least 8 characters, including a letter and a number.');
+   if(p1!==p2) return bad('The two passwords do not match.');
+   if(db.users.some(function(u){return u.email.toLowerCase()===email})) return bad('That email is already registered. Log in instead, or use another email.');
+   var u={id:uid('u'),email:email,pass:await hash(p1),role:'Patient',name:name},pid=uid('pat');u.refId=pid;db.users.push(u);db.patients.push({id:pid,userId:u.id,name:name,email:email,phone:phone,active:true});saveDB();
+   location.hash='#login';render();$('#l-email').value=email;toast('Account created. Log in to continue.')},
+ quicksearch:function(){searchState={q:$('#qs').value,dept:'',date:''};location.hash='#doctors'},
+ book:function(f){
+   var s=byId('slots',f.dataset.slot),p=myPatient();
+   if(!s||s.status!=='Available'||dt(s)<=new Date()){modal('<h2 id="mt">Slot no longer available</h2><div class="note warn">Someone else booked this time, or it has passed. Choose another slot.</div><div class="actions"><button class="btn" data-action="close">Choose another slot</button></div>');rerender();return}
+   var d=byId('doctors',s.doctorId),a={id:uid('apt'),patientId:p.id,doctorId:d.id,slotId:s.id,status:'Pending',reason:($('#b-reason').value||'').trim(),note:'',createdAt:Date.now(),updatedAt:Date.now()};
+   s.status='Booked';db.appointments.push(a);
+   notify(p.userId,'Request sent to '+d.name+' for '+fWhen(s)+'. Status: Pending until the doctor decides.',a.id);notify(d.userId,'New appointment request from '+p.name+' for '+fWhen(s)+'.',a.id);saveDB();
+   modal('<h2 id="mt">Request sent</h2><dl class="sum"><dt>Doctor</dt><dd>'+esc(d.name)+'</dd><dt>When</dt><dd>'+esc(fWhen(s))+'</dd><dt>Status</dt><dd>'+pill('Pending')+'</dd></dl><div class="note">Your appointment is <strong>not confirmed yet</strong>. You will get a notification when the doctor approves or rejects it.</div><div class="actions"><button class="btn sec" data-action="close">Stay here</button><a class="btn" href="#appointments" data-action="close">View my appointments</a></div>');
+   rerender()},
+ resched:function(f){
+   var a=byId('appointments',f.dataset.id),sel=f.querySelector('input[name=ns]:checked');if(!sel){toast('Choose a new time first.',true);return}
+   var n=byId('slots',sel.value);if(!n||n.status!=='Available'||dt(n)<=new Date()){toast('That time was just taken. Choose another.',true);A.resched({dataset:{id:a.id}});return}
+   var old=slotOfA(a),d=doctorOf(a),p=patientOf(a);old.status='Available';n.status='Booked';a.slotId=n.id;a.status='Pending';a.note='';a.updatedAt=Date.now();
+   notify(p.userId,'You asked to move your appointment with '+d.name+' to '+fWhen(n)+'. Status: Pending doctor review.',a.id);notify(d.userId,p.name+' rescheduled to '+fWhen(n)+' (was '+fWhen(old)+'). Please review.',a.id);saveDB();closeModal();rerender();toast('New time requested. Status is Pending.')},
+ decide:function(f){
+   var a=byId('appointments',f.dataset.id),ok=f.dataset.d==='Approved';if(!a||a.status!=='Pending'){closeModal();rerender();return}
+   a.status=f.dataset.d;a.note=($('#d-note').value||'').trim();a.updatedAt=Date.now();var s=slotOfA(a),d=doctorOf(a),p=patientOf(a);
+   if(!ok) s.status='Available';
+   notify(p.userId,d.name+(ok?' approved':' rejected')+' your appointment on '+fWhen(s)+'.'+(a.note?' Note: '+a.note:''),a.id);saveDB();closeModal();rerender();toast('Request '+(ok?'approved':'rejected')+'. The patient has been notified.')},
+ slots:function(){
+   var d=myDoctor(),date=$('#a-date').value,from=$('#a-from').value,to=$('#a-to').value,len=+$('#a-len').value,err=$('#a-err');
+   if(!date||!from||!to) return err.textContent='Enter a date, start time and end time.';
+   if(date<ds(new Date())) return err.textContent='Choose today or a future date.';
+   var fm=+from.slice(0,2)*60+ +from.slice(3),tm=+to.slice(0,2)*60+ +to.slice(3);
+   if(tm<=fm) return err.textContent='The end time must be after the start time.';
+   if(tm-fm<len) return err.textContent='The time window is shorter than one slot.';
+   var made=0,skipped=0;
+   for(var t=fm;t+len<=tm;t+=len){var tt=pad(Math.floor(t/60))+':'+pad(t%60);
+     var clash=db.slots.some(function(s){return s.doctorId===d.id&&s.date===date&&s.time===tt});
+     var past=new Date(date+'T'+tt+':00')<=new Date();
+     if(clash||past){skipped++;continue}db.slots.push({id:uid('s'),doctorId:d.id,date:date,time:tt,status:'Available'});made++}
+   if(!made) return err.textContent='No slots added: those times already exist or have passed.';
+   saveDB();rerender();toast(made+' slot'+(made===1?'':'s')+' added'+(skipped?' ('+skipped+' skipped as duplicates or past)':'')+'.')},
+ slotedit:function(f){
+   var s=byId('slots',f.dataset.id),date=$('#e-date').value,time=$('#e-time').value,err=$('#e-err');
+   if(!s||s.status!=='Available'){closeModal();rerender();toast('This slot was booked meanwhile and cannot be edited.',true);return}
+   if(!date||!time) return err.textContent='Enter a date and time.';
+   if(new Date(date+'T'+time+':00')<=new Date()) return err.textContent='Choose a time in the future.';
+   if(db.slots.some(function(x){return x.id!==s.id&&x.doctorId===s.doctorId&&x.date===date&&x.time===time})) return err.textContent='You already have a slot at that date and time.';
+   s.date=date;s.time=time;saveDB();closeModal();rerender();toast('Slot updated.')},
+ patedit:function(f){
+   var p=byId('patients',f.dataset.id),name=$('#pe-name').value.trim(),err=$('#pe-err');if(name.length<2) return err.textContent='Enter the patient’s name.';
+   p.name=name;p.phone=$('#pe-phone').value.trim();var u=byId('users',p.userId);if(u)u.name=name;saveDB();closeModal();rerender();toast('Patient record saved.')},
+ docform:async function(f){
+   var id=f.dataset.id,name=$('#df-name').value.trim(),spec=$('#df-spec').value.trim(),dep=$('#df-dep').value,bio=$('#df-bio').value.trim(),err=$('#df-err');
+   if(name.length<4||spec.length<2) return err.textContent='Enter the doctor’s name and specialization.';
+   if(!dep||!dept(dep)||!dept(dep).active) return err.textContent='Choose an active department.';
+   if(id){var d=byId('doctors',id);d.name=name;d.specialization=spec;d.departmentId=dep;d.bio=bio;var u=byId('users',d.userId);if(u)u.name=name}
+   else{var email=$('#df-email').value.trim().toLowerCase(),pw=$('#df-pass').value;
+     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err.textContent='Enter a valid login email.';
+     if(pw.length<8) return err.textContent='The temporary password needs at least 8 characters.';
+     if(db.users.some(function(u){return u.email.toLowerCase()===email})) return err.textContent='That email is already used by another account.';
+     var u2={id:uid('u'),email:email,pass:await hash(pw),role:'Doctor',name:name},did=uid('doc');u2.refId=did;db.users.push(u2);db.doctors.push({id:did,userId:u2.id,name:name,specialization:spec,departmentId:dep,bio:bio,active:true})}
+   saveDB();closeModal();rerender();toast('Doctor profile saved.')},
+ depform:function(f){
+   var id=f.dataset.id,name=$('#dp-name').value.trim(),desc=$('#dp-desc').value.trim(),err=$('#dp-err');
+   if(name.length<2) return err.textContent='Enter a department name.';
+   if(db.departments.some(function(d){return d.id!==id&&d.name.toLowerCase()===name.toLowerCase()})) return err.textContent='A department with this name already exists.';
+   if(id){var d=byId('departments',id);d.name=name;d.description=desc}else db.departments.push({id:uid('dep'),name:name,description:desc,active:true});
+   saveDB();closeModal();rerender();toast('Department saved.')}
+};
+
+/* ---------- events ---------- */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-action]');if(!el)return;var fn=A[el.dataset.action];
+  if(el.dataset.action==='close-bg'){if(e.target.classList.contains('overlay'))closeModal();return}
+  if(fn){if(el.tagName==='A'&&el.dataset.action==='close'){closeModal();return}e.preventDefault&&el.tagName!=='A'&&e.preventDefault();fn(el,e)}
+});
+document.addEventListener('submit',function(e){var f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();var fn=F[f.dataset.form];if(fn)fn(f)});
+document.addEventListener('input',function(e){
+  var t=e.target;if(t.dataset.input==='search'){searchState={q:$('#s-q').value,dept:$('#s-dept').value,date:$('#s-date').value};$('#results').innerHTML=resultsHTML()}
+  if(t.dataset.input==='psearch'){pq=t.value;$('#ptable').innerHTML=patientsTable()}
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('#modal').firstChild)closeModal()});
+window.addEventListener('hashchange',render);
+
+/* ---------- boot ---------- */
+(async function(){
+  try{var th=localStorage.getItem('habs.theme');if(th)document.documentElement.setAttribute('data-theme',th)}catch(e){}
+  db=loadDB();
+  if(!db||db.ver!==1) await seed();
+  if(!location.hash) location.hash=me()?'#home':'#login';
+  render();
+})();
+})();
+</script>
+
+</body></html>
